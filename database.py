@@ -13,7 +13,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
-DB_PATH = Path(__file__).parent / "firmacheck.db"
+# Na Vercelu je filesystem read-only kromě /tmp – použijeme /tmp pokud existuje
+# Na lokálním serveru (Railway, Render, vlastní) se použije složka projektu
+import os
+_tmp = Path("/tmp")
+DB_PATH = (_tmp / "firmacheck.db") if _tmp.exists() and os.access(_tmp, os.W_OK) else (Path(__file__).parent / "firmacheck.db")
 ARES_CACHE_TTL_HOURS = 24
 
 
