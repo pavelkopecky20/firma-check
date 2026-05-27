@@ -66,15 +66,26 @@ function initMap() {
 }
 
 function updateMap(coords, label) {
+  console.log("[FirmaCheck] updateMap() voláno:", coords);
+
   if (!coords || !coords.lat || !coords.lon) {
-    // Žádné souřadnice – zobrazíme placeholder
-    const mapEl = $("map");
-    mapEl.innerHTML = `
-      <div class="no-coords">
-        <span style="font-size:2rem">📍</span>
-        <span>Souřadnice se nepodařilo načíst</span>
-      </div>`;
-    mapMeta.innerHTML = "";
+    // Žádné souřadnice – geocoding selhal (Nominatim blokoval nebo adresa nenalezena)
+    console.warn("[FirmaCheck] Geocoding selhal – zobrazuji fallback mapu středu ČR");
+
+    // Zobrazíme aspoň mapu ČR bez markeru
+    if (state.marker) {
+      state.map.removeLayer(state.marker);
+      state.marker = null;
+    }
+    state.map.setView([49.8, 15.5], 7);
+
+    mapMeta.innerHTML = `
+      <span style="color:#d97706">
+        ⚠️ Souřadnice se nepodařilo načíst – geocoding nedostupný.
+        Zkuste adresu vyhledat ručně:
+      </span>
+      <a href="https://mapy.cz/zakladni?q=${encodeURIComponent(label)}"
+         target="_blank" rel="noopener">Otevřít adresu v Mapy.cz</a>`;
     return;
   }
 
@@ -149,9 +160,29 @@ async function handleVerify(e) {
     });
 
     state.currentResult = res;
+
+    // ── DŮLEŽITÉ: nejdřív zobrazit sekci, pak vykreslit mapu ──
+    // Leaflet musí vidět viditelný kontejner, jinak nezná rozměry
     renderResult(res);
     resultSection.classList.remove("hidden");
+
+    // Počkáme jeden frame, pak řekneme Leafletu ať přepočítá rozměry
+    requestAnimationFrame(() => {
+      if (state.map) {
+        state.map.invalidateSize();
+        console.log("[FirmaCheck] map.invalidateSize() voláno");
+      }
+    });
+
     resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    // LOG: co přišlo z API
+    console.log("[FirmaCheck] /api/verify response:", {
+      ares_source: res.ares_source,
+      geo_source:  res.geo_source,
+      coords:      res.coords,
+      company_ico: res.company?.ico,
+    });
 
   } catch (err) {
     showError(err.message || "Nepodařilo se ověřit firmu.");
