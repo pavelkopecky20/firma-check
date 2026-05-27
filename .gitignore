@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtuální prostředí
+venv/
+env/
+.venv/
+
+# SQLite databáze (runtime data – nechceme v repozitáři)
+*.db
+*.db-wal
+*.db-shm
+
+# IDE
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Env soubory (API klíče apod.)
+.env
+.env.local
+*.env
+
+# Logy
+*.log
+
+# Pytest cache
+.pytest_cache/
+.coverage
+htmlcov/

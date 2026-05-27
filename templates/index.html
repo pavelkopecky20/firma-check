@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FirmaCheck – Ověření firmy přes ARES</title>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- Vlastní CSS -->
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════ HEADER -->
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="/" class="logo">
+      <span class="logo-icon">🔎</span>
+      <span class="logo-text">Firma<strong>Check</strong></span>
+    </a>
+    <nav class="header-nav">
+      <a href="#search-section">Ověřit firmu</a>
+      <a href="#saved-section">Uložené firmy</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════ HERO -->
+<section class="hero-section">
+  <div class="container hero-inner">
+    <div class="hero-text">
+      <h1>Ověřte českou firmu<br /><span class="accent">za pár sekund</span></h1>
+      <p class="hero-sub">
+        Zadejte IČO a FirmaCheck načte aktuální data přímo z&nbsp;registru
+        <strong>ARES</strong>, zobrazí sídlo firmy na mapě a umožní vám
+        firmy ukládat a exportovat.
+      </p>
+    </div>
+    <div class="hero-illustration">
+      <img src="/static/images/hero.svg" alt="Ilustrace ověření firmy" width="420" />
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ VYHLEDÁVÁNÍ -->
+<main class="container" id="search-section">
+
+  <section class="card search-card">
+    <h2 class="section-title">Ověřit firmu</h2>
+
+    <form id="verifyForm" novalidate>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="icoInput">IČO firmy <span class="required">*</span></label>
+          <input
+            type="text"
+            id="icoInput"
+            name="ico"
+            maxlength="8"
+            placeholder="např. 02823519"
+            inputmode="numeric"
+            autocomplete="off"
+            required
+          />
+          <span class="field-hint">8 číslic, doplní se automaticky nulami</span>
+        </div>
+
+        <div class="form-group">
+          <label for="nazevInput">Název firmy <span class="optional">(nepovinné)</span></label>
+          <input
+            type="text"
+            id="nazevInput"
+            name="nazev"
+            placeholder="např. ideabox"
+            autocomplete="off"
+          />
+          <span class="field-hint">Aplikace porovná váš název s ARESem</span>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg" id="verifyBtn">
+        <span class="btn-icon">🔎</span>
+        <span class="btn-label">Ověřit firmu</span>
+      </button>
+    </form>
+  </section>
+
+  <!-- ─── VÝSLEDEK ──────────────────────────────────────────────────────── -->
+  <section class="card result-card hidden" id="resultSection">
+
+    <!-- Stavový banner -->
+    <div class="status-banner" id="statusBanner"></div>
+
+    <!-- Záhlaví výsledku -->
+    <div class="result-header">
+      <div>
+        <h2 class="company-name" id="companyName">—</h2>
+        <span class="company-ico" id="companyIco"></span>
+      </div>
+      <button class="btn btn-save" id="saveBtn" title="Uložit firmu">
+        <span id="saveBtnIcon">🔖</span>
+        <span id="saveBtnLabel">Uložit firmu</span>
+      </button>
+    </div>
+
+    <!-- Porovnání názvu -->
+    <div class="name-match hidden" id="nameMatchBox"></div>
+
+    <!-- Dvě sloupce: data + mapa -->
+    <div class="result-grid">
+
+      <!-- Levý sloupec – data firmy -->
+      <div class="company-details">
+        <h3 class="subsection-title">📋 Základní údaje</h3>
+        <dl class="detail-list" id="detailList"></dl>
+
+        <div class="source-badges" id="sourceBadges"></div>
+      </div>
+
+      <!-- Pravý sloupec – mapa -->
+      <div class="map-column">
+        <h3 class="subsection-title">🗺️ Sídlo na mapě</h3>
+        <div id="map" class="map-container"></div>
+        <div class="map-meta" id="mapMeta"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ─── CHYBOVÝ STAV ──────────────────────────────────────────────────── -->
+  <section class="card error-card hidden" id="errorSection">
+    <div class="error-inner">
+      <div class="error-icon">⚠️</div>
+      <p class="error-msg" id="errorMsg"></p>
+      <button class="btn btn-outline" onclick="document.getElementById('errorSection').classList.add('hidden')">
+        Zavřít
+      </button>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ ULOŽENÉ FIRMY -->
+  <section class="card saved-card" id="saved-section">
+    <div class="saved-header">
+      <h2 class="section-title">🔖 Uložené firmy</h2>
+      <div class="export-buttons" id="exportButtons">
+        <button class="btn btn-outline btn-sm" id="exportCsvBtn">
+          ⬇️ Export CSV
+        </button>
+        <button class="btn btn-outline btn-sm" id="exportJsonBtn">
+          ⬇️ Export JSON
+        </button>
+        <button class="btn btn-outline btn-sm" id="copyJsonBtn">
+          📋 Kopírovat JSON
+        </button>
+      </div>
+    </div>
+
+    <div id="savedList" class="saved-list">
+      <!-- Prázdný stav -->
+      <div class="empty-state" id="emptyState">
+        <div class="empty-illustration">
+          <svg viewBox="0 0 120 90" fill="none" xmlns="http://www.w3.org/2000/svg" width="120">
+            <rect x="15" y="10" width="90" height="70" rx="6" fill="#e8f0fe" stroke="#c7d7fc" stroke-width="2"/>
+            <rect x="28" y="26" width="64" height="6" rx="3" fill="#c7d7fc"/>
+            <rect x="28" y="40" width="44" height="6" rx="3" fill="#dde8fe"/>
+            <rect x="28" y="54" width="54" height="6" rx="3" fill="#dde8fe"/>
+            <circle cx="88" cy="68" r="16" fill="#f0fdf4" stroke="#86efac" stroke-width="2"/>
+            <path d="M82 68l4 4 8-8" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <p>Zatím nemáte uložené žádné firmy.<br />Ověřte firmu a klikněte na <strong>Uložit firmu</strong>.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ═══════════════════════════════════════════════════════ FOOTER -->
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <p>
+      <strong>FirmaCheck</strong> &mdash; data z
+      <a href="https://ares.gov.cz" target="_blank" rel="noopener">ARES API</a> &bull;
+      Mapa: <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a> +
+      <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a> &bull;
+      Geocoding: <a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a>
+    </p>
+    <p class="footer-note">Vzdělávací projekt &mdash; nepoužívejte pro komerční účely.</p>
+  </div>
+</footer>
+
+<!-- Toast notifikace -->
+<div class="toast hidden" id="toast"></div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Aplikační logika -->
+<script src="/static/js/app.js"></script>
+
+</body>
+</html>
