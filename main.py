@@ -20,6 +20,7 @@ import io
 import json
 import re
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Optional
 
 import httpx
@@ -33,11 +34,14 @@ import database as db
 from ares_client import fetch_company_from_ares
 from geocoding import geocode_address
 
+# ─── Cesty – absolutní, aby fungovaly i na Vercelu ───────────────────────────
+BASE_DIR = Path(__file__).parent
+
 # ─── Inicializace aplikace ────────────────────────────────────────────────────
 
 app = FastAPI(title="FirmaCheck", version="1.0.0", docs_url="/api/docs")
-app.mount("/static", StaticFiles(directory="static"), name="static")
-templates = Jinja2Templates(directory="templates")
+app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 
 @app.on_event("startup")
